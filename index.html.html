@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Marcia Mordor">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#10241a">
+<title>Marcia su Mordor</title>
+<link rel="apple-touch-icon" id="icon">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=EB+Garamond:ital,wght@0,500;0,700;1,500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bosco:#10241a;--muschio:#1d3a2a;--legno:#4a2f1b;--legno2:#2f1d10;--perg:#f1e4c3;--ink:#2a1c0e;--oro:#d4ad5a;--testo:#efe6cd}
+*{box-sizing:border-box;margin:0;padding:0;touch-action:manipulation}
+body{background:var(--bosco);color:var(--testo);font:500 18px/1.4 'EB Garamond',Georgia,serif;padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 100px);max-width:620px;margin:auto}
+h1,h2,h3,.cz{font-family:Cinzel,'Palatino',serif}
+h1{font-size:26px;text-align:center;color:var(--oro);margin-bottom:12px}
+h2{font-size:20px;color:var(--oro);margin:18px 0 8px}h3{font-size:18px}
+.box{background:linear-gradient(var(--legno),var(--legno2));border:2px solid #7a5530;box-shadow:inset 0 0 0 3px var(--legno2),inset 0 0 0 4px #8d693d;border-radius:8px;padding:14px;margin-bottom:12px}
+.plain{background:var(--muschio);border-radius:8px;padding:12px;margin-bottom:12px}
+small,.mut{font-size:15px;color:#c9bd9a}
+button,.file{font:600 16px Cinzel,serif;min-height:50px;padding:8px 12px;border-radius:7px;border:1px solid var(--oro);background:var(--muschio);color:var(--testo);cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:active{transform:scale(.97)}
+button.on,button.go{background:var(--oro);color:var(--ink)}
+input,select,textarea{font:500 19px 'EB Garamond',Georgia,serif;background:var(--perg);color:var(--ink);border:2px solid #a88a55;border-radius:6px;min-height:50px;padding:8px;width:100%;min-width:0}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row{display:flex;gap:8px;align-items:center;margin-top:8px}.row button{flex:none}.row .w{flex:1}
+.track{height:14px;background:var(--perg);border:2px solid var(--oro);border-radius:9px;overflow:hidden;margin:8px 0}
+.track i{display:block;height:100%;background:linear-gradient(90deg,#3f6b3a,#a5481f)}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:100;display:grid;grid-template-columns:repeat(5,1fr);gap:3px;padding:6px 6px calc(env(safe-area-inset-bottom) + 6px);background:var(--legno2);border-top:2px solid var(--oro)}
+nav button{font-size:12px;padding:4px 0;min-height:56px}
+#clock{font:800 48px Cinzel,serif;text-align:center;color:var(--oro)}
+svg{width:100%;height:auto;background:var(--perg);border-radius:8px;display:block}
+.warn{background:#7a2c17;padding:10px;border-radius:7px;margin-bottom:10px}
+</style>
+</head>
+<body>
+<h1>Marcia su Mordor</h1>
+<div id="warn"></div>
+<main id="view"></main>
+<section id="timer" class="box">
+<h3>Recupero</h3>
+<div id="clock">1:30</div>
+<p id="phrase" class="mut" style="text-align:center;font-style:italic"></p>
+<div class="row"><button class="w" data-a="rest" data-v="60">60 s</button><button class="w" data-a="rest" data-v="90">90 s</button><button class="w" data-a="rest" data-v="120">2 min</button><button class="w" data-a="rest" data-v="180">3 min</button></div>
+<div class="row"><button class="w go" data-a="start">Avvia recupero</button><button data-a="stop">Ferma</button></div>
+</section>
+<nav>
+<button data-a="tab" data-v="work">Marcia</button><button data-a="tab" data-v="sets">Set</button><button data-a="tab" data-v="charts">Grafici</button><button data-a="tab" data-v="hist">Storico</button><button data-a="tab" data-v="back">Backup</button>
+</nav>
+<script>
+(function(){
+"use strict";
+var KEY="marciaMordor.v1";
+var NAMES={pull:["Pull","Forgia di Khazad-dûm"],push:["Push","Lame di Gondor"],gambe:["Gambe","Sentieri dei Morti"],spalle:["Spalle","Bastione Bianco"]};
+var STAGES=["Brea","Colle Vento","Gran Burrone","Caradhras","Moria","Lothlórien","Rauros","Emyn Muil","Paludi Morte","Cancello Nero","Ithilien","Cirith Ungol","Monte Fato"];
+var PHRASES=["Un passo alla volta, anche verso Mordor.","I Nani non contano la fatica.","Riprendi fiato, Ramingo.","Gondor attende la prossima serie.","La strada prosegue senza fine.","Tieni saldo lo scudo.","Seconda colazione? Dopo l’ultima serie."];
+function ex(s){return s.split(",").map(function(p){var a=p.split(":");return{n:a[0],g:a[1]}})}
+function defaults(){return{v:1,rest:90,drafts:{},hist:[],sel:"pull",
+groups:["Petto","Dorso","Spalle","Bicipiti","Tricipiti","Quadricipiti","Femorali","Glutei","Polpacci","Addome"],
+sets:{pull:ex("Trazioni:Dorso,Rematore con bilanciere:Dorso,Lat machine:Dorso,Curl con bilanciere:Bicipiti,Curl a martello:Bicipiti"),
+push:ex("Panca piana:Petto,Panca inclinata manubri:Petto,Lento avanti:Spalle,Dip:Tricipiti,Push down ai cavi:Tricipiti"),
+gambe:ex("Squat:Quadricipiti,Stacco rumeno:Femorali,Leg press:Quadricipiti,Hip thrust:Glutei,Calf in piedi:Polpacci,Crunch:Addome"),
+spalle:ex("Military press:Spalle,Alzate laterali:Spalle,Alzate posteriori:Spalle,Face pull:Spalle,Scrollate:Dorso")}}}
+var S=defaults(),stored=true,tab="work",chartEx="";
+function valid(d){return d&&d.sets&&Array.isArray(d.hist)&&Object.keys(NAMES).every(function(k){return Array.isArray(d.sets[k])})&&d.hist.every(function(h){return h&&NAMES[h.set]&&Array.isArray(h.ex)&&h.ex.every(function(e){return Array.isArray(e.s)})})}
+function fill(d){var b=defaults();for(var k in b)if(d[k]===undefined)d[k]=b[k];return d}
+try{var raw=localStorage.getItem(KEY);if(raw){var d=JSON.parse(raw);if(valid(d))S=fill(d);else throw 1}localStorage.setItem(KEY+".t","1");localStorage.removeItem(KEY+".t")}catch(e){stored=false}
+function save(){if(!stored)return warn();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){stored=false;warn()}}
+function $(i){return document.getElementById(i)}
+function warn(){$("warn").innerHTML=stored?"":'<p class="warn">Memoria del browser non disponibile o illeggibile: i dati di questa visita vanno esportati da Backup.</p>'}
+function esc(t){return String(t).replace(/[&<>"']/g,function(c){return"&#"+c.charCodeAt(0)+";"})}
+function num(v){var n=parseFloat(String(v).replace(",","."));return isFinite(n)&&n>=0?n:0}
+function today(){var d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)}
+function itDate(s){return String(s).split("-").reverse().join("/")}
+function copy(o){return JSON.parse(JSON.stringify(o))}
+function blank(k){return{id:Date.now(),date:today(),set:k,note:"",ex:S.sets[k].map(function(e){return{n:e.n,g:e.g,s:[]}})}}
+function used(c){return !!c&&(!!c.note||c.ex.some(function(e){return e.s.length}))}
+function cur(){var c=S.drafts[S.sel];if(!used(c)&&(!c||!c.custom))c=S.drafts[S.sel]=blank(S.sel);return c}
+function e1(s){return s.r>1?s.k*(1+s.r/30):s.r?s.k:0}
+function fmt(n){return Math.round(n*10)/10}
+function sorted(){return S.hist.slice().sort(function(a,b){return a.date.localeCompare(b.date)||a.id-b.id})}
+function vol(h){return h.ex.reduce(function(t,e){return t+e.s.reduce(function(a,s){return a+s.k*s.r},0)},0)}
+function ref(name,id){var last="",pr=null;sorted().forEach(function(h){if(h.id===id)return;h.ex.forEach(function(e){if(e.n!==name||!e.s.length)return;last=itDate(h.date)+": "+e.s.map(function(s){return s.k+"×"+s.r}).join(", ");e.s.forEach(function(s){if(!pr||s.k>pr.k||(s.k===pr.k&&s.r>pr.r))pr=s})})});
+return"Ultima: "+(last||"nessuna")+"<br>PR: "+(pr?pr.k+" kg × "+pr.r:"da conquistare")}
+function opts(list,sel){return list.map(function(o){return"<option"+(o===sel?" selected":"")+">"+esc(o)+"</option>"}).join("")}
+function btn(a,label,i,j,cls){return'<button type="button" class="'+(cls||"")+'" data-a="'+a+'"'+(i!==undefined?' data-i="'+i+'"':"")+(j!==undefined?' data-j="'+j+'"':"")+">"+label+"</button>"}
+function inp(attr,val,label,mode){return'<input '+attr+' value="'+esc(val)+'" placeholder="'+label+'" aria-label="'+label+'"'+(mode?' inputmode="'+mode+'"':"")+">"}
+
+var views={
+work:function(){var n=S.hist.length,st=Math.min(Math.floor(n/12),STAGES.length-1),end=st===STAGES.length-1,c=cur();
+var h='<div class="box"><h3>'+STAGES[st]+'</h3><div class="track"><i style="width:'+Math.min(100,n/(12*(STAGES.length-1))*100)+'%"></i></div><small>Sessioni totali: '+n+". "+(end?"Sei giunto al Monte Fato!":"Prossima tappa: "+STAGES[st+1]+" tra "+(12-n%12)+" sessioni")+'</small></div><div class="g2">';
+Object.keys(NAMES).forEach(function(k){h+='<button type="button" data-a="sel" data-v="'+k+'" class="'+(k===S.sel?"on":"")+'">'+NAMES[k][0]+'<br><span style="font-size:12px">'+NAMES[k][1]+"</span></button>"});
+h+='</div><h2>'+NAMES[S.sel][1]+'</h2><input type="date" data-f="date" value="'+esc(c.date)+'" aria-label="Data" style="margin-bottom:10px">';
+c.ex.forEach(function(e,i){var l=e.s[e.s.length-1]||{k:"",r:""};
+h+='<div class="box"><h3>'+esc(e.n)+"</h3><small>"+esc(e.g)+"<br>"+ref(e.n,c.id)+"</small>";
+e.s.forEach(function(s,j){h+='<div class="row"><b>'+(j+1)+"</b>"+inp('data-f="k" data-i="'+i+'" data-j="'+j+'"',s.k,"kg","decimal")+"×"+inp('data-f="r" data-i="'+i+'" data-j="'+j+'"',s.r,"rip.","numeric")+btn("delS","✕",i,j)+"</div>"});
+h+='<div class="row">'+inp('id="k'+i+'"',l.k,"kg","decimal")+"×"+inp('id="r'+i+'"',l.r,"rip.","numeric")+btn("addS","+ Serie",i,undefined,"go")+'</div><div class="row">'+btn("delE","Togli per oggi",i)+"</div></div>"});
+var actions='<option value="-1">Aggiungi nuovo</option>'+c.ex.map(function(e,i){return'<option value="'+i+'">Sostituisci: '+esc(e.n)+"</option>"}).join("");
+h+='<div class="plain"><h3>Aggiungi o sostituisci</h3><div class="row"><select id="act" aria-label="Azione">'+actions+'</select></div><div class="row">'+inp('id="nn"',"","Nome esercizio")+'</div><div class="row"><select id="ng" aria-label="Gruppo muscolare">'+opts(S.groups)+'</select></div><div class="row"><button type="button" class="w" data-a="change" data-v="today">Solo oggi</button><button type="button" class="w" data-a="change" data-v="set">Aggiorna anche il set</button></div></div>';
+return h+'<textarea data-f="note" rows="3" placeholder="Note della sessione" aria-label="Note">'+esc(c.note)+'</textarea><div class="row">'+btn("finish","Salva sessione",undefined,undefined,"w go")+'</div><h2></h2>'},
+sets:function(){var h="";Object.keys(NAMES).forEach(function(k){h+='<h2>'+NAMES[k][0]+": "+NAMES[k][1]+"</h2>";
+S.sets[k].forEach(function(e,i){h+='<div class="plain">'+inp('data-f="sn" data-v="'+k+'" data-i="'+i+'"',e.n,"Nome")+'<div class="row"><select data-f="sg" data-v="'+k+'" data-i="'+i+'" aria-label="Gruppo">'+opts(S.groups,e.g)+'</select><button type="button" data-a="up" data-v="'+k+'" data-i="'+i+'" aria-label="Sposta su">↑</button><button type="button" data-a="delX" data-v="'+k+'" data-i="'+i+'">Elimina</button></div></div>'});
+h+='<button type="button" data-a="addX" data-v="'+k+'">+ Esercizio</button>'});
+return h+'<h2>Nuovo gruppo muscolare</h2><div class="row">'+inp('id="grp"',"","Es. Avambracci")+btn("addG","Aggiungi")+"</div>"},
+charts:function(){var list=sorted(),names=[];list.forEach(function(h){h.ex.forEach(function(e){if(e.s.length&&names.indexOf(e.n)<0)names.push(e.n)})});
+if(!list.length)return'<p class="plain">Salva la prima sessione per vedere i grafici.</p>';
+if(names.indexOf(chartEx)<0)chartEx=names[0];
+var rm=[];list.forEach(function(h){var m=0;h.ex.forEach(function(e){if(e.n===chartEx)e.s.forEach(function(s){m=Math.max(m,e1(s))})});if(m)rm.push([h.date,m])});
+var weeks=[],now=new Date(today()+"T12:00:00"),mon=new Date(now);mon.setDate(now.getDate()-(now.getDay()+6)%7);
+for(var w=7;w>=0;w--){var a=new Date(mon);a.setDate(mon.getDate()-7*w);var b=new Date(a);b.setDate(a.getDate()+7);
+var c=list.filter(function(h){var d=new Date(h.date+"T12:00:00");return d>=a&&d<b}).length;weeks.push([a.getDate()+"/"+(a.getMonth()+1),c])}
+return"<h2>Volume totale (kg)</h2>"+chart(list.slice(-12).map(function(h){return[itDate(h.date).slice(0,5),vol(h)]}))+
+'<h2>1RM stimato, Epley (kg)</h2><select data-f="ce" aria-label="Esercizio">'+opts(names,chartEx)+"</select><p></p>"+chart(rm.slice(-12).map(function(p){return[itDate(p[0]).slice(0,5),p[1]]}))+
+"<h2>Sessioni per settimana</h2>"+chart(weeks)},
+hist:function(){if(!S.hist.length)return'<p class="plain">Nessuna sessione salvata.</p>';
+return sorted().reverse().map(function(h){return'<div class="box"><h3>'+itDate(h.date)+", "+NAMES[h.set][0]+"</h3><small>Volume "+fmt(vol(h))+" kg<br>"+h.ex.filter(function(e){return e.s.length}).map(function(e){return esc(e.n)+": "+e.s.map(function(s){return s.k+"×"+s.r}).join(", ")}).join("<br>")+(h.note?"<br><i>"+esc(h.note)+"</i>":"")+'</small><div class="row">'+btn("open","Riapri",h.id,undefined,"w")+btn("dup","Duplica",h.id,undefined,"w")+btn("delH","Elimina",h.id)+"</div></div>"}).join("")},
+back:function(){return'<div class="plain"><h3>Esporta</h3><div class="row">'+btn("exp","Salva file JSON",undefined,undefined,"w go")+btn("show","Mostra testo")+'</div></div><div class="plain"><h3>Importa</h3><p class="mut">Sostituisce tutti i dati attuali.</p><input type="file" id="file" data-f="file" accept=".json,application/json" aria-label="File di backup"><p></p><textarea id="json" rows="6" placeholder="Oppure incolla qui il JSON" aria-label="JSON"></textarea><div class="row">'+btn("imp","Importa testo",undefined,undefined,"w")+"</div></div>"}
+};
+function chart(p){if(!p.length)return'<p class="plain">Ancora nessun dato.</p>';
+var max=Math.max.apply(null,p.map(function(x){return x[1]}))||1,w=340/p.length;
+return'<svg viewBox="0 0 360 190" role="img" aria-label="Grafico">'+p.map(function(x,i){var h=x[1]/max*130,X=10+i*w;return'<rect x="'+(X+w*.15)+'" y="'+(160-h)+'" width="'+(w*.7)+'" height="'+h+'" fill="#2f5c3c"/><g font-size="'+(p.length>8?9:11)+'" fill="#2a1c0e" text-anchor="middle"><text x="'+(X+w/2)+'" y="'+(153-h)+'">'+Math.round(x[1])+'</text><text x="'+(X+w/2)+'" y="178">'+x[0]+"</text></g>"}).join("")+"</svg>"}
+function render(){$("view").innerHTML=views[tab]();$("timer").hidden=tab!=="work";
+[].forEach.call(document.querySelectorAll("nav button"),function(b){b.className=b.getAttribute("data-v")===tab?"on":""})}
+
+function sure(b){if(b.getAttribute("data-ok"))return true;var t=b.innerHTML;b.setAttribute("data-ok","1");b.textContent="Confermi?";setTimeout(function(){b.removeAttribute("data-ok");b.innerHTML=t},3000);return false}
+function say(b,t){var o=b.textContent;b.textContent=t;setTimeout(function(){b.textContent=o},2000)}
+function load(d){S=fill(d);save();render()}
+function importText(t){try{var d=JSON.parse(t);if(!valid(d))throw 1;load(d);alertBox("Backup importato.")}catch(e){alertBox("File non valido: nessun dato modificato.")}}
+function alertBox(t){var p=document.createElement("p");p.className="plain";p.textContent=t;$("view").prepend(p);window.scrollTo(0,0)}
+
+var actx=null,endAt=0,tick=null,ph=0;
+function mmss(s){return Math.floor(s/60)+":"+("0"+s%60).slice(-2)}
+function beep(){if(!actx)return;try{[0,.3,.6].forEach(function(t){var o=actx.createOscillator(),g=actx.createGain();o.frequency.value=t<.5?660:990;g.gain.value=.5;o.connect(g);g.connect(actx.destination);o.start(actx.currentTime+t);o.stop(actx.currentTime+t+.22)})}catch(e){}}
+function stop(){clearInterval(tick);tick=null;$("clock").textContent=mmss(S.rest)}
+function start(){try{var A=window.AudioContext||window.webkitAudioContext;if(A){actx=actx||new A();actx.resume()}}catch(e){}
+clearInterval(tick);endAt=Date.now()+S.rest*1000;$("phrase").textContent=PHRASES[ph++%PHRASES.length];
+function step(){var l=Math.max(0,Math.ceil((endAt-Date.now())/1000));$("clock").textContent=mmss(l);if(!l){clearInterval(tick);$("clock").textContent="Via!";beep()}}
+step();tick=setInterval(step,250)}
+
+document.addEventListener("click",function(ev){
+var b=ev.target.closest("button[data-a]");if(!b)return;
+var a=b.getAttribute("data-a"),v=b.getAttribute("data-v"),i=+b.getAttribute("data-i"),j=+b.getAttribute("data-j");
+if(a==="tab"){tab=v;render();window.scrollTo(0,0);return}
+if(a==="rest"){S.rest=+v;save();stop();return}
+if(a==="start")return start();
+if(a==="stop")return stop();
+if(a==="exp"){var txt=JSON.stringify(S),name="marcia-mordor-"+today()+".json";
+try{var f=new File([txt],name,{type:"application/json"});if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(function(){});return}
+var l=document.createElement("a");l.href=URL.createObjectURL(f);l.download=name;document.body.appendChild(l);l.click();l.remove()}catch(e){say(b,"Usa Mostra testo")}return}
+if(a==="show"){$("json").value=JSON.stringify(S);$("json").select();return}
+if(a==="imp"){if(sure(b))importText($("json").value);return}
+var c=cur();
+if(a==="sel")S.sel=v;
+else if(a==="addS"){var k=$("k"+i).value,r=Math.round(num($("r"+i).value));if(!r||k==="")return say(b,"Kg e rip.?");c.ex[i].s.push({k:num(k),r:r});start()}
+else if(a==="delS"){if(!sure(b))return;c.ex[i].s.splice(j,1)}
+else if(a==="delE"){if(!sure(b))return;c.ex.splice(i,1);c.custom=true}
+else if(a==="change"){var n=$("nn").value.trim(),g=$("ng").value,at=+$("act").value;if(!n)return say(b,"Scrivi il nome");
+var item={n:n,g:g,s:[]},old=at>=0?c.ex[at]:null;
+if(old&&old.s.length&&!sure(b))return;
+if(old)c.ex[at]=item;else c.ex.push(item);c.custom=true;
+if(v==="set"){var list=S.sets[S.sel],p=old?list.map(function(e){return e.n}).indexOf(old.n):-1;if(p>=0)list[p]={n:n,g:g};else list.push({n:n,g:g})}}
+else if(a==="finish"){if(!c.ex.some(function(e){return e.s.length}))return say(b,"Aggiungi almeno una serie");
+var done=copy(c);delete done.custom;done.ex=done.ex.filter(function(e){return e.s.length});
+S.hist=S.hist.filter(function(h){return h.id!==done.id});S.hist.push(done);delete S.drafts[S.sel];stop();window.scrollTo(0,0)}
+else if(a==="up"){if(i){var x=S.sets[v];x.splice(i-1,0,x.splice(i,1)[0])}}
+else if(a==="delX"){if(!sure(b))return;S.sets[v].splice(i,1)}
+else if(a==="addX")S.sets[v].push({n:"Nuovo esercizio",g:S.groups[0]});
+else if(a==="addG"){var q=$("grp").value.trim();if(q&&S.groups.indexOf(q)<0)S.groups.push(q)}
+else if(a==="open"||a==="dup"){var h=S.hist.filter(function(x){return x.id===i})[0];if(!h)return;
+if(used(S.drafts[h.set])&&!sure(b))return;
+var d=copy(h);d.custom=true;if(a==="dup"){d.id=Date.now();d.date=today();d.note=""}S.drafts[h.set]=d;S.sel=h.set;tab="work";window.scrollTo(0,0)}
+else if(a==="delH"){if(!sure(b))return;S.hist=S.hist.filter(function(x){return x.id!==i})}
+save();render()});
+
+document.addEventListener("input",function(ev){var t=ev.target,f=t.getAttribute("data-f");if(!f)return;
+var i=+t.getAttribute("data-i"),j=+t.getAttribute("data-j"),v=t.getAttribute("data-v");
+if(f==="k"||f==="r")cur().ex[i].s[j][f]=f==="r"?Math.round(num(t.value)):num(t.value);
+else if(f==="note")cur().note=t.value;
+else if(f==="date"){if(!t.value)return;cur().date=t.value;cur().custom=true}
+else if(f==="sn")S.sets[v][i].n=t.value;
+else if(f==="sg")S.sets[v][i].g=t.value;
+else return;
+save()});
+document.addEventListener("change",function(ev){var t=ev.target,f=t.getAttribute("data-f");
+if(f==="ce"){chartEx=t.value;render()}
+if(f==="file"&&t.files[0]){var r=new FileReader();r.onload=function(){importText(r.result)};r.readAsText(t.files[0])}});
+
+try{var cv=document.createElement("canvas");cv.width=cv.height=180;var x=cv.getContext("2d");x.fillStyle="#10241a";x.fillRect(0,0,180,180);x.strokeStyle="#d4ad5a";x.lineWidth=14;x.beginPath();x.arc(90,90,55,0,7);x.stroke();$("icon").href=cv.toDataURL("image/png")}catch(e){}
+warn();render();
+})();
+</script>
+</body>
+</html>
